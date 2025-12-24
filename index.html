@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dictado Automático PRO</title>
+  <style>
+    :root{
+      --bg:#050816; --card:#0b1220; --stroke: rgba(148,163,184,.18);
+      --ink:#e8ecf4; --muted:#9aa6c3; --accent:#2bb3ff; --accent2:#7c5cff;
+      --ok:#33d6a6; --danger:#ff5c7a; --radius:18px;
+      --shadow: 0 24px 70px rgba(0,0,0,.55);
+      --ease: cubic-bezier(.2,.9,.2,1);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family: system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial,sans-serif;
+      background:
+        radial-gradient(900px 600px at 0% 0%, rgba(43,179,255,.15) 0%, transparent 55%),
+        radial-gradient(800px 500px at 100% 0%, rgba(124,92,255,.16) 0%, transparent 60%),
+        linear-gradient(160deg, var(--bg) 0%, #020617 55%, #020617 100%);
+      color:var(--ink); padding:16px;
+    }
+    .app{
+      max-width: 980px; margin: 0 auto;
+      border:1px solid var(--stroke);
+      background: linear-gradient(180deg, rgba(17,24,39,.55), rgba(2,6,23,.55));
+      border-radius: var(--radius);
+      box-shadow: var(--shadow); overflow:hidden;
+    }
+    .topbar{
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+      padding:14px 16px; border-bottom:1px solid var(--stroke);
+      background: rgba(2,6,23,.35); flex-wrap:wrap;
+    }
+    .brand{display:flex; align-items:center; gap:10px;}
+    .dot{
+      width:12px;height:12px;border-radius:999px;
+      background: radial-gradient(circle at 30% 30%, #fff, transparent 55%), linear-gradient(135deg, var(--accent), var(--accent2));
+      box-shadow: 0 0 22px rgba(43,179,255,.35);
+    }
+    h1{margin:0; font-size:14px; font-weight:800;}
+    .sub{font-size:12px; color:var(--muted); margin-top:2px;}
+    .status{display:flex; gap:10px; align-items:center; flex-wrap:wrap;}
+    .pill{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:8px 10px; border:1px solid var(--stroke);
+      border-radius:999px; background: rgba(15,23,42,.45);
+      backdrop-filter: blur(10px); font-size:12px; color:var(--muted);
+    }
+    .led{width:8px;height:8px;border-radius:999px;background: rgba(148,163,184,.55);transition:.2s var(--ease);}
+    .led.on{background: var(--ok); box-shadow: 0 0 18px rgba(51,214,166,.55);}
+    .content{
+      display:grid; grid-template-columns: 1.25fr .75fr; gap:14px; padding:14px;
+    }
+    @media (max-width: 860px){ .content{grid-template-columns:1fr} }
+    .card{
+      border:1px solid var(--stroke);
+      border-radius: 16px;
+      background: rgba(11,18,32,.55);
+      padding:14px;
+    }
+    .controls{display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-bottom:10px;}
+    .btnRow{display:flex; flex-wrap:wrap; gap:10px;}
+    button{
+      border:0; border-radius: 14px; padding:10px 12px;
+      color: var(--ink); background: rgba(30,41,59,.65);
+      border:1px solid rgba(148,163,184,.22); cursor:pointer;
+      transition: transform .15s var(--ease), border-color .15s var(--ease);
+      display:inline-flex; align-items:center; gap:8px; font-weight: 800;
+      user-select:none;
+    }
+    button:hover{ transform: translateY(-1px); border-color: rgba(43,179,255,.35); }
+    button:active{ transform: translateY(0px) scale(.99); }
+    .primary{
+      background: linear-gradient(135deg, rgba(43,179,255,.85), rgba(124,92,255,.65));
+      border-color: rgba(43,179,255,.45);
+      box-shadow: 0 10px 26px rgba(43,179,255,.16);
+    }
+    .danger{ background: rgba(255,92,122,.12); border-color: rgba(255,92,122,.35); }
+    .ghost{ background: rgba(2,6,23,.25); }
+
+    textarea{
+      width:100%; min-height: 280px; resize: vertical;
+      border-radius: 14px; border:1px solid rgba(148,163,184,.22);
+      background: rgba(2,6,23,.38); color: var(--ink);
+      padding:12px; outline:none; line-height: 1.35; font-size: 14px; white-space: pre-wrap;
+    }
+    .meta{display:flex; justify-content:space-between; gap:10px; margin-top:10px; color: var(--muted); font-size: 12px; flex-wrap:wrap;}
+    .grid{display:grid; gap:12px;}
+    label{font-size:12px; color: var(--muted); display:flex; gap:10px; align-items:center;}
+    select, input[type="checkbox"]{accent-color: var(--accent);}
+    select{
+      background: rgba(2,6,23,.35);
+      border:1px solid rgba(148,163,184,.22);
+      color: var(--ink); border-radius: 12px; padding:8px 10px; outline:none;
+    }
+    .hint{font-size:12px; color: var(--muted); line-height:1.35;}
+    .toast{
+      position: fixed; left: 50%; transform: translateX(-50%);
+      bottom: 16px; background: rgba(2,6,23,.85);
+      border: 1px solid rgba(148,163,184,.25); color: var(--ink);
+      padding: 10px 12px; border-radius: 14px; box-shadow: var(--shadow);
+      opacity: 0; pointer-events: none; transition: .25s var(--ease);
+      font-size: 12px; z-index: 99999;
+    }
+    .toast.show{ opacity: 1; transform: translateX(-50%) translateY(-2px); }
+    .mini{
+      display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between;
+      margin-top:10px; border-top:1px solid rgba(148,163,184,.16); padding-top:10px;
+    }
+    .range{width: 180px;}
+    .kbd{
+      display:inline-flex; align-items:center; padding:2px 6px; border-radius:8px;
+      border:1px solid rgba(148,163,184,.22); background: rgba(2,6,23,.35);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size:11px; color: var(--ink);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">
+        <div class="dot"></div>
+        <div>
+          <h1>🎙️ Dictado Automático PRO</h1>
+          <div class="sub">Puntuación + emojis automáticos (sin Google Sites bloqueando el micro)</div>
+        </div>
+      </div>
+      <div class="status">
+        <div class="pill"><span id="led" class="led"></span> <span id="st">Listo</span></div>
+        <div class="pill">Idioma: <b id="langLabel">es-AR</b></div>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="card">
+        <div class="controls">
+          <div class="btnRow">
+            <button id="btnStart" class="primary">▶️ Iniciar</button>
+            <button id="btnStop" class="ghost">⏸️ Pausar</button>
+            <button id="btnCopy" class="ghost">📋 Copiar</button>
+            <button id="btnClear" class="danger">🧹 Limpiar</button>
+          </div>
+        </div>
+
+        <textarea id="out" placeholder="Hablá normal… acá se arma el texto con signos y emojis automáticamente."></textarea>
+
+        <div class="meta">
+          <div>Caracteres: <b id="count">0</b></div>
+          <div>Último cierre: <b id="lastClose">—</b></div>
+        </div>
+
+        <div class="mini">
+          <label>Silencio → punto
+            <input id="silenceMs" class="range" type="range" min="500" max="2200" value="1200" />
+            <span class="kbd" id="silenceLabel">1200ms</span>
+          </label>
+
+          <label><input id="autoEmojis" type="checkbox" checked /> Emojis automáticos</label>
+          <label><input id="autoQuestions" type="checkbox" checked /> Detectar preguntas</label>
+          <label><input id="lightCommas" type="checkbox" checked /> Comas suaves</label>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="grid">
+          <label>Idioma
+            <select id="lang">
+              <option value="es-AR" selected>es-AR (Argentina)</option>
+              <option value="es-ES">es-ES (España)</option>
+              <option value="es-MX">es-MX (México)</option>
+              <option value="en-US">en-US (English)</option>
+            </select>
+          </label>
+
+          <label><input id="keepListening" type="checkbox" checked /> Reintentar si se corta</label>
+
+          <div class="hint">
+            Si esto lo embebés por URL en Google Sites, Chrome te va a pedir permiso del mic una sola vez ✅
+          </div>
+
+          <div class="hint" id="compat"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">Copiado ✅</div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const out = $("out"), count = $("count"), st = $("st"), led = $("led"),
+          toast = $("toast"), lastClose = $("lastClose");
+    const silenceMs = $("silenceMs"), silenceLabel = $("silenceLabel");
+
+    function setStatus(text, on=false){ st.textContent = text; led.classList.toggle("on", on); }
+    function showToast(msg){ toast.textContent = msg; toast.classList.add("show"); setTimeout(()=>toast.classList.remove("show"), 950); }
+    function updateCount(){ count.textContent = String(out.value.length); }
+    out.addEventListener("input", updateCount);
+
+    silenceLabel.textContent = silenceMs.value + "ms";
+    silenceMs.addEventListener("input", () => silenceLabel.textContent = silenceMs.value + "ms");
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let rec = null, buffer = "", silenceTimer = null, listening = false;
+
+    const QUESTION_TRIGGERS = ["como","que","qué","cuando","donde","por que","porque","podes","podés","puede","me podes","me podés","tenes","tenés","queres","querés"];
+
+    const EMOJI_BANK = [
+      { keys: ["precio","valor","costo","promo","descuento","ahorro"], emojis: ["💸","🔥","✅","✨"] },
+      { keys: ["envio","envío","entrega","domicilio"], emojis: ["🚚","📦","✅"] },
+      { keys: ["ok","listo","perfecto","genial","joya"], emojis: ["✅","👌","✨"] },
+      { keys: ["hola","buenas","buen dia","buen día"], emojis: ["👋","😊","✨"] },
+      { keys: ["gracias"], emojis: ["🙏","😊","✨"] },
+      { keys: ["duda","consulta","pregunta","no entiendo","como hago","cómo hago"], emojis: ["🤔","🧐","📌"] },
+      { keys: ["internet","wifi","flow","servicio"], emojis: ["📶","📲","✨"] },
+      { keys: ["dni","datos","documento"], emojis: ["🪪","📌","✅"] },
+    ];
+    let lastEmoji = "";
+
+    const normalize = (s) => (s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim();
+
+    function pickEmoji(text){
+      const t = normalize(text);
+      let candidates = [];
+      for (const g of EMOJI_BANK){
+        if (g.keys.some(k => t.includes(normalize(k)))) candidates = candidates.concat(g.emojis);
+      }
+      if (!candidates.length) return "";
+      for (let i=0;i<6;i++){
+        const e = candidates[Math.floor(Math.random()*candidates.length)];
+        if (e !== lastEmoji){ lastEmoji = e; return e; }
+      }
+      return candidates[0];
+    }
+
+    function ensureSpace(base, add){
+      if (!base) return add;
+      const last = base.slice(-1);
+      if (last===" " || last==="\n") return add;
+      if (/^[,.;:!?]/.test(add)) return add;
+      return " " + add;
+    }
+
+    function lightCommaPass(sentence){
+      if (!$("lightCommas").checked) return sentence;
+      const words = normalize(sentence).split(" ").filter(Boolean);
+      if (words.length < 14) return sentence;
+      const connectors = ["pero","entonces","igual","ademas","además","porque","por que","asi que","así que"];
+      for (const c of connectors){
+        const re = new RegExp("\\b" + c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "i");
+        const idx = sentence.search(re);
+        if (idx > 18){
+          return sentence.slice(0, idx).trimEnd() + ", " + sentence.slice(idx).trimStart();
+        }
+      }
+      return sentence;
+    }
+
+    function formatSentence(raw){
+      let s = raw.replace(/\s+/g," ").trim();
+      if (!s) return "";
+
+      s = s.charAt(0).toUpperCase() + s.slice(1);
+      s = lightCommaPass(s);
+
+      let isQ = false;
+      if ($("autoQuestions").checked){
+        const t = normalize(s);
+        isQ = QUESTION_TRIGGERS.some(q => t.startsWith(q+" ") || t === q || t.includes(" "+q+" "));
+      }
+
+      if (!/[.?!…]$/.test(s)) s = isQ ? (s + "?") : (s + ".");
+
+      if (isQ && !s.startsWith("¿")){
+        s = "¿" + s.charAt(0).toLowerCase() + s.slice(1);
+      }
+
+      if ($("autoEmojis").checked){
+        const e = pickEmoji(s);
+        if (e) s = s.replace(/[.?!…]$/, (m) => m + " " + e);
+      }
+
+      return s;
+    }
+
+    function commitBuffer(reason){
+      const text = buffer.trim();
+      if (!text) return;
+      const formatted = formatSentence(text);
+      if (formatted){
+        out.value = out.value + ensureSpace(out.value, formatted) + "\n";
+        out.scrollTop = out.scrollHeight;
+        updateCount();
+        lastClose.textContent = reason;
+      }
+      buffer = "";
+    }
+
+    function armSilenceTimer(){
+      clearTimeout(silenceTimer);
+      const ms = Number(silenceMs.value);
+      silenceTimer = setTimeout(() => {
+        if (buffer.trim()) commitBuffer("Silencio (" + ms + "ms)");
+      }, ms);
+    }
+
+    function initRecognizer(){
+      const r = new SpeechRecognition();
+      r.lang = $("lang").value;
+      r.interimResults = true;
+      r.continuous = $("keepListening").checked;
+
+      r.onstart = () => { listening = true; setStatus("Escuchando…", true); };
+      r.onend = () => {
+        listening = false;
+        setStatus("Pausado", false);
+        if (buffer.trim()) commitBuffer("Fin de escucha");
+        if ($("keepListening").checked && $("btnStart").dataset.manual === "1"){
+          try { r.start(); } catch(e){}
+        }
+      };
+      r.onerror = (e) => { setStatus("Error: " + (e.error || "desconocido"), false); };
+
+      r.onresult = (event) => {
+        let gotFinal = false;
+        for (let i = event.resultIndex; i < event.results.length; i++){
+          const res = event.results[i];
+          const transcript = (res[0]?.transcript || "").trim();
+          if (!transcript) continue;
+          if (res.isFinal){
+            gotFinal = true;
+            buffer = buffer ? (buffer + " " + transcript) : transcript;
+
+            const words = normalize(buffer).split(" ").filter(Boolean);
+            if (words.length >= 22) commitBuffer("Frase larga");
+            else armSilenceTimer();
+          }
+        }
+        if (gotFinal) armSilenceTimer();
+      };
+      return r;
+    }
+
+    async function copyText(text){
+      try{
+        if (navigator.clipboard && window.isSecureContext){
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      }catch(e){}
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.left = "-9999px";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, ta.value.length);
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      return ok;
+    }
+
+    function start(){
+      if (!SpeechRecognition){
+        setStatus("Sin soporte de dictado", false);
+        $("compat").textContent = "Este navegador no soporta SpeechRecognition. Probá Chrome/Edge.";
+        return;
+      }
+      if (!rec) rec = initRecognizer();
+      rec.lang = $("lang").value;
+      rec.continuous = $("keepListening").checked;
+      $("langLabel").textContent = $("lang").value;
+
+      $("btnStart").dataset.manual = "1";
+      try { rec.start(); } catch(e) {}
+      armSilenceTimer();
+    }
+    function stop(){
+      $("btnStart").dataset.manual = "0";
+      clearTimeout(silenceTimer);
+      if (rec) { try{ rec.stop(); } catch(e){} }
+      setStatus("Pausado", false);
+      if (buffer.trim()) commitBuffer("Pausa manual");
+    }
+
+    $("btnStart").addEventListener("click", start);
+    $("btnStop").addEventListener("click", stop);
+    $("btnCopy").addEventListener("click", async () => showToast((await copyText(out.value)) ? "Copiado ✅" : "No se pudo copiar ❌"));
+    $("btnClear").addEventListener("click", () => { out.value=""; buffer=""; updateCount(); lastClose.textContent="—"; showToast("Limpio 🧼"); });
+    $("lang").addEventListener("change", () => { $("langLabel").textContent = $("lang").value; if (listening){ stop(); start(); } });
+
+    setStatus("Listo", false); updateCount();
+  </script>
+</body>
+</html>
